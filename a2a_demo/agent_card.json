@@ -1,0 +1,53 @@
+{
+  "name": "AnalystAgent",
+  "description": "独立运行的预算核算 Agent，接收 Planner 通过 HTTP 交接的核算任务并返回成本与预算判断。",
+  "version": "1.0.0",
+  "protocol": "A2A-mini / A2A-inspired (simplified HTTP, NOT the official A2A SDK)",
+  "url": "http://127.0.0.1:8302",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "authentication": {
+    "schemes": ["none"],
+    "note": "仅绑定 127.0.0.1 本地回环，不对外暴露"
+  },
+  "skills": [
+    {
+      "id": "budget_check",
+      "name": "预算核算",
+      "description": "按成本公式 800 + 20 × 人数 计算活动成本，返回成本、是否超预算、超支/结余金额。",
+      "endpoint": "/tasks",
+      "method": "POST",
+      "inputSchema": {
+        "type": "object",
+        "required": ["task", "people", "budget_limit"],
+        "properties": {
+          "task": {"type": "string", "const": "budget_check"},
+          "people": {"type": "integer", "minimum": 1},
+          "budget_limit": {"type": "number"},
+          "requester": {"type": "string"},
+          "request_id": {"type": "string"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {"type": "string"},
+          "cost": {"type": "number"},
+          "within_budget": {"type": "boolean"},
+          "over_by": {"type": "number"},
+          "remaining": {"type": "number"},
+          "formula": {"type": "string"}
+        }
+      }
+    }
+  ],
+  "endpoints": {
+    "agentCard": "/.well-known/agent.json",
+    "health": "/health",
+    "tasks": "/tasks",
+    "shutdown": "/shutdown (demo-only, 用于优雅停止)"
+  }
+}

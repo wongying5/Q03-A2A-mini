@@ -1,0 +1,9 @@
+[2026-12-19T15:38:14.145+08:00] [Analyst pid=33588] 独立进程已启动，监听 http://127.0.0.1:8302
+[2026-12-19T15:38:14.146+08:00] [Analyst pid=33588] Agent Card: /.well-known/agent.json | 任务接口: POST /tasks
+[2026-12-19T15:38:14.255+08:00] [Analyst pid=33588] access: "GET /health HTTP/1.1" 200 -
+[2026-12-19T15:38:14.792+08:00] [Analyst pid=33588] access: "GET /.well-known/agent.json HTTP/1.1" 200 -
+[2026-12-19T15:38:14.839+08:00] [Analyst pid=33588] 任务 task-b80e7e0d 计算完成: 人数=18 成本=1160 预算=1100.0 超预算=True
+[2026-12-19T15:38:14.842+08:00] [Analyst pid=33588] access: "POST /tasks HTTP/1.1" 200 -
+[2026-12-19T15:38:14.886+08:00] [Analyst pid=33588] access: "GET /shutdown HTTP/1.1" 200 -
+[2026-12-19T15:38:14.892+08:00] [Analyst pid=33588] 收到 /shutdown，准备关闭
+[2026-12-19T15:38:15.085+08:00] [Analyst pid=33588] 服务关闭

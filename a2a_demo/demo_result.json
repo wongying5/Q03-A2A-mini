@@ -1,0 +1,37 @@
+{
+  "protocol": "A2A-mini / A2A-inspired (simplified HTTP, not A2A SDK)",
+  "generated_at": "2026-12-19T15:38:14.855+08:00",
+  "request": {
+    "planner": "PlannerAgent",
+    "planner_pid": 28252,
+    "request_id": "req-1605ccaf",
+    "people": 18,
+    "budget_limit": 1100.0
+  },
+  "analyst_card": {
+    "name": "AnalystAgent",
+    "url": "http://127.0.0.1:8302",
+    "pid": 33588,
+    "skills": [
+      "budget_check"
+    ]
+  },
+  "analyst_result": {
+    "task_id": "task-b80e7e0d",
+    "task": "budget_check",
+    "analyst": {
+      "name": "AnalystAgent",
+      "pid": 33588
+    },
+    "people": 18,
+    "budget_limit": 1100.0,
+    "formula": "800 + 20 × 人数",
+    "cost": 1160,
+    "within_budget": false,
+    "over_by": 60.0,
+    "remaining": -60.0,
+    "computed_at": "2026-12-19T15:38:14.839+08:00"
+  },
+  "planner_conclusion": "【结论：不可执行 / 超支】18 人活动成本 1160 元，超出 1100 元预算上限 60 元。建议三选一：① 人数控制在 15 人以内（成本 1100 元）；② 预算上调至 1160 元；③ 压缩固定成本或人均成本后重新核算。",
+  "handoff": "Planner -> HTTP POST /tasks -> Analyst -> HTTP response -> Planner"
+}

@@ -1,0 +1,74 @@
+
+==============================================================================
+Q03  A2A-mini：两个 Agent 通过网络交接任务（真实执行）
+==============================================================================
+Python: 3.13.14 | 工作目录: C:\Users\huashuo\WorkBuddy\2026-12-19-15-22-14\Q03_A2A-mini双Agent\a2a_demo
+Analyst URL: http://127.0.0.1:8302 | 场景: 18 人 / 预算上限 1100 元
+
+==============================================================================
+[1/4] 启动 Analyst 独立进程
+==============================================================================
+Analyst 进程 PID = 33588
+[2026-12-19T15:38:14.145+08:00] [Analyst pid=33588] 独立进程已启动，监听 http://127.0.0.1:8302
+[2026-12-19T15:38:14.146+08:00] [Analyst pid=33588] Agent Card: /.well-known/agent.json | 任务接口: POST /tasks
+[2026-12-19T15:38:14.255+08:00] [Analyst pid=33588] access: "GET /health HTTP/1.1" 200 -
+就绪检查通过：/health -> {"status": "ok", "process": "Analyst", "pid": 33588, "protocol": "A2A-mini / A2A-inspired", "time": "2026-12-19T15:38:14.255+08:00"}
+Analyst 自报 PID = 33588（与上方启动 PID 一致）
+
+==============================================================================
+[2/4] 启动 Planner 独立进程，发起真实 HTTP 任务交接
+==============================================================================
+Planner 进程 PID = 28252（与 Analyst PID 33588 不同）
+[2026-12-19T15:38:14.738+08:00] [Planner pid=28252] 独立进程已启动，准备向 http://127.0.0.1:8302 交接任务
+[2026-12-19T15:38:14.742+08:00] [Planner pid=28252] -> GET http://127.0.0.1:8302/.well-known/agent.json
+[2026-12-19T15:38:14.792+08:00] [Analyst pid=33588] access: "GET /.well-known/agent.json HTTP/1.1" 200 -
+[2026-12-19T15:38:14.799+08:00] [Planner pid=28252] <- HTTP 200 {"name": "AnalystAgent", "description": "独立运行的预算核算 Agent，接收 Planner 通过 HTTP 交接的核算任务并返回成本与预算判断。", "version": "1.0.0", "protocol": "A2A-mini / A2A-inspired (simplified HTTP, NOT the official A2A SDK)", "url": "http://127.0.0.1:8302", "capabil ...(完整响应见 logs/http_trace.jsonl)
+[2026-12-19T15:38:14.801+08:00] [Planner pid=28252] 发现 Agent=AnalystAgent protocol=A2A-mini / A2A-inspired (simplified HTTP, NOT the official A2A SDK) skills=['budget_check'] analyst_pid=33588
+[2026-12-19T15:38:14.807+08:00] [Planner pid=28252] -> POST http://127.0.0.1:8302/tasks body={"task": "budget_check", "people": 18, "budget_limit": 1100.0, "requester": "PlannerAgent", "request_id": "req-1605ccaf"}
+[2026-12-19T15:38:14.839+08:00] [Analyst pid=33588] 任务 task-b80e7e0d 计算完成: 人数=18 成本=1160 预算=1100.0 超预算=True
+[2026-12-19T15:38:14.842+08:00] [Analyst pid=33588] access: "POST /tasks HTTP/1.1" 200 -
+[2026-12-19T15:38:14.849+08:00] [Planner pid=28252] <- HTTP 200 {"task_id": "task-b80e7e0d", "task": "budget_check", "analyst": {"name": "AnalystAgent", "pid": 33588}, "people": 18, "budget_limit": 1100.0, "formula": "800 + 20 × 人数", "cost": 1160, "within_budget": false, "over_by": 60.0, "remaining": -6 ...(完整响应见 logs/http_trace.jsonl)
+[2026-12-19T15:38:14.851+08:00] [Planner pid=28252] 收到 Analyst(pid=33588) 结果，task_id=task-b80e7e0d
+[2026-12-19T15:38:14.854+08:00] [Planner pid=28252] 【结论：不可执行 / 超支】18 人活动成本 1160 元，超出 1100 元预算上限 60 元。建议三选一：① 人数控制在 15 人以内（成本 1100 元）；② 预算上调至 1160 元；③ 压缩固定成本或人均成本后重新核算。
+【结论：不可执行 / 超支】18 人活动成本 1160 元，超出 1100 元预算上限 60 元。建议三选一：① 人数控制在 15 人以内（成本 1100 元）；② 预算上调至 1160 元；③ 压缩固定成本或人均成本后重新核算。
+
+==============================================================================
+[3/4] 优雅关闭 Analyst，确认交接证据
+==============================================================================
+[2026-12-19T15:38:14.886+08:00] [Analyst pid=33588] access: "GET /shutdown HTTP/1.1" 200 -
+关闭请求响应：{
+  "status": "shutting_down",
+  "pid": 33588
+}
+[2026-12-19T15:38:14.892+08:00] [Analyst pid=33588] 收到 /shutdown，准备关闭
+[2026-12-19T15:38:15.085+08:00] [Analyst pid=33588] 服务关闭
+Analyst 进程已停止，returncode=0
+
+>>> Planner 最终结论 <<<
+【结论：不可执行 / 超支】18 人活动成本 1160 元，超出 1100 元预算上限 60 元。建议三选一：① 人数控制在 15 人以内（成本 1100 元）；② 预算上调至 1160 元；③ 压缩固定成本或人均成本后重新核算。
+
+交接链路：Planner -> HTTP POST /tasks -> Analyst -> HTTP response -> Planner
+
+==============================================================================
+[4/4] 生成演示证据（终端截图 + 本地单页）
+==============================================================================
+已生成 evidence/demo_terminal.png（真实输出 32 行）与 evidence/demo.html
+
+==============================================================================
+演示完成 · 交付物清单
+==============================================================================
+  OK  agent_card.json (1734 bytes)
+  OK  analyst_service.py (7191 bytes)
+  OK  planner_agent.py (6902 bytes)
+  OK  a2a_common.py (1962 bytes)
+  OK  start_demo.py (6589 bytes)
+  OK  make_evidence.py (7487 bytes)
+  OK  demo_result.json (1226 bytes)
+  OK  logs/http_trace.jsonl (7102 bytes)
+  OK  logs/analyst.log (891 bytes)
+  OK  logs/planner.log (1835 bytes)
+  OK  evidence/console_output.txt (3037 bytes)
+  OK  evidence/demo_terminal.png (228109 bytes)
+  OK  evidence/demo.html (14719 bytes)
+
+复跑：python start_demo.py

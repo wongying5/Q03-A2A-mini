@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>Q03 A2A-mini 演示</title>
+<style>
+body{margin:0;background:#0d1117;color:#c9d1d9;font-family:"Microsoft YaHei",sans-serif;padding:36px}
+.wrap{max-width:1180px;margin:auto}
+h1{font-size:24px;color:#e6edf3} h2{font-size:17px;color:#79c0ff;margin-top:32px}
+.tag{display:inline-block;background:#1f2b3d;color:#79c0ff;padding:4px 10px;border-radius:12px;font-size:12px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:18px;margin:14px 0}
+.hl{color:#7ee787;font-size:16px;line-height:1.8}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border:1px solid #30363d;padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#1f2630;color:#e6edf3} code{color:#d2a8ff;word-break:break-all}
+pre{background:#010409;border:1px solid #30363d;border-radius:8px;padding:14px;overflow:auto;
+font-size:12px;line-height:1.5;color:#8b949e;max-height:340px}
+.kv{color:#8b949e} .kv b{color:#e6edf3}
+</style></head><body><div class="wrap">
+<h1>Q03 A2A-mini：两个 Agent 通过网络交接任务</h1>
+<span class="tag">A2A-mini / A2A-inspired（简化 HTTP，非官方 A2A SDK）</span>
+<span class="tag">真实执行 · 无外部模型/网络</span>
+<div class="card"><p class="kv"><b>Planner 进程 PID</b> 28252 &nbsp;|&nbsp; <b>Analyst 进程 PID</b> 33588
+&nbsp;|&nbsp; <b>交接链路</b> Planner -&gt; HTTP POST /tasks -&gt; Analyst -&gt; HTTP response -&gt; Planner</p></div>
+<h2>Planner 最终结论（18 人 / 预算上限 1,100 元）</h2>
+<div class="card hl">【结论：不可执行 / 超支】18 人活动成本 1160 元，超出 1100 元预算上限 60 元。建议三选一：① 人数控制在 15 人以内（成本 1100 元）；② 预算上调至 1160 元；③ 压缩固定成本或人均成本后重新核算。</div>
+<h2>Analyst 返回的核算结果</h2>
+<div class="card"><pre>{
+  &quot;task_id&quot;: &quot;task-b80e7e0d&quot;,
+  &quot;task&quot;: &quot;budget_check&quot;,
+  &quot;analyst&quot;: {
+    &quot;name&quot;: &quot;AnalystAgent&quot;,
+    &quot;pid&quot;: 33588
+  },
+  &quot;people&quot;: 18,
+  &quot;budget_limit&quot;: 1100.0,
+  &quot;formula&quot;: &quot;800 + 20 × 人数&quot;,
+  &quot;cost&quot;: 1160,
+  &quot;within_budget&quot;: false,
+  &quot;over_by&quot;: 60.0,
+  &quot;remaining&quot;: -60.0,
+  &quot;computed_at&quot;: &quot;2026-12-19T15:38:14.839+08:00&quot;
+}</pre></div>
+<h2>真实 HTTP 请求 / 响应轨迹（logs/http_trace.jsonl）</h2>
+<div class="card"><table><tr><th>时间</th><th>进程</th><th>PID</th><th>方向</th><th>状态/方法</th><th>Body / Path</th></tr><tr><td>2026-12-19T15:38:14.251+08:00</td><td>Analyst</td><td>33588</td><td>request</td><td>GET</td><td><code>&quot;/health&quot;</code></td></tr><tr><td>2026-12-19T15:38:14.258+08:00</td><td>Analyst</td><td>33588</td><td>response</td><td>200</td><td><code>{&quot;status&quot;: &quot;ok&quot;, &quot;process&quot;: &quot;Analyst&quot;, &quot;pid&quot;: 33588, &quot;protocol&quot;: &quot;A2A-mini / A2A-inspired&quot;, &quot;time&quot;: &quot;2026-12-19T15:38:14.255+08:00&quot;}</code></td></tr><tr><td>2026-12-19T15:38:14.740+08:00</td><td>Planner</td><td>28252</td><td>request</td><td>GET</td><td><code>null</code></td></tr><tr><td>2026-12-19T15:38:14.787+08:00</td><td>Analyst</td><td>33588</td><td>request</td><td>GET</td><td><code>&quot;/.well-known/agent.json&quot;</code></td></tr><tr><td>2026-12-19T15:38:14.794+08:00</td><td>Analyst</td><td>33588</td><td>response</td><td>200</td><td><code>{&quot;name&quot;: &quot;AnalystAgent&quot;, &quot;description&quot;: &quot;独立运行的预算核算 Agent，接收 Planner 通过 HTTP 交接的核算任务并返回成本与预算判断。&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;protocol&quot;: &quot;A2A-mini / A2A-inspired (simplified HTTP, NOT the official A2A SDK)&quot;, &quot;url&quot;: &quot;http://127.0.0.1:8302&quot;, &quot;capabilities&quot;: {&quot;streaming&quot;: false, &quot;pushNotifications&quot;: false, &quot;stateTransitionHistory&quot;: false}, &quot;authentication&quot;: {&quot;schemes&quot;: [&quot;none&quot;], &quot;note&quot;: &quot;仅绑定 127.0.0.1 本地回环，不对外暴露&quot;}, &quot;skills&quot;: [{&quot;id&quot;: &quot;budget_check&quot;, &quot;name&quot;: &quot;预算核算&quot;, &quot;description&quot;: &quot;按成本公式 800 + 20 × 人数 计算活动成本，返回成本、是否超预算、超支/结余金额。&quot;, &quot;endpoint&quot;: &quot;/tasks&quot;, &quot;method&quot;: &quot;POST&quot;, &quot;inputSchema&quot;: {&quot;type&quot;: &quot;object&quot;, &quot;required&quot;: [&quot;task&quot;, &quot;people&quot;, &quot;budget_limit&quot;], &quot;properties&quot;: {&quot;task&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;const&quot;: &quot;budget_check&quot;}, &quot;people&quot;: {&quot;type&quot;: &quot;integer&quot;, &quot;minimum&quot;: 1}, &quot;budget_limit&quot;: {&quot;type&quot;: &quot;number&quot;}, &quot;requester&quot;: {&quot;type&quot;: &quot;string&quot;}, &quot;request_id&quot;: {&quot;type&quot;: &quot;string&quot;}}}, &quot;outputSchema&quot;: {&quot;type&quot;: &quot;object&quot;, &quot;properties&quot;: {&quot;task_id&quot;: {&quot;type&quot;: &quot;string&quot;}, &quot;cost&quot;: {&quot;type&quot;: &quot;number&quot;}, &quot;within_budget&quot;: {&quot;type&quot;: &quot;boolean&quot;}, &quot;over_by&quot;: {&quot;type&quot;: &quot;number&quot;}, &quot;remaining&quot;: {&quot;type&quot;: &quot;number&quot;}, &quot;formula&quot;: {&quot;type&quot;: &quot;string&quot;}}}}], &quot;endpoints&quot;: {&quot;agentCard&quot;: &quot;/.well-known/agent.json&quot;, &quot;health&quot;: &quot;/health&quot;, &quot;tasks&quot;: &quot;/tasks&quot;, &quot;shutdown&quot;: &quot;/shutdown (demo-only, 用于优雅停止)&quot;}, &quot;runtime&quot;: {&quot;pid&quot;: 33588, &quot;started_at&quot;: &quot;2026-12-19T15:38:14.145+08:00&quot;}}</code></td></tr><tr><td>2026-12-19T15:38:14.794+08:00</td><td>Planner</td><td>28252</td><td>response</td><td>200</td><td><code>{&quot;name&quot;: &quot;AnalystAgent&quot;, &quot;description&quot;: &quot;独立运行的预算核算 Agent，接收 Planner 通过 HTTP 交接的核算任务并返回成本与预算判断。&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;protocol&quot;: &quot;A2A-mini / A2A-inspired (simplified HTTP, NOT the official A2A SDK)&quot;, &quot;url&quot;: &quot;http://127.0.0.1:8302&quot;, &quot;capabilities&quot;: {&quot;streaming&quot;: false, &quot;pushNotifications&quot;: false, &quot;stateTransitionHistory&quot;: false}, &quot;authentication&quot;: {&quot;schemes&quot;: [&quot;none&quot;], &quot;note&quot;: &quot;仅绑定 127.0.0.1 本地回环，不对外暴露&quot;}, &quot;skills&quot;: [{&quot;id&quot;: &quot;budget_check&quot;, &quot;name&quot;: &quot;预算核算&quot;, &quot;description&quot;: &quot;按成本公式 800 + 20 × 人数 计算活动成本，返回成本、是否超预算、超支/结余金额。&quot;, &quot;endpoint&quot;: &quot;/tasks&quot;, &quot;method&quot;: &quot;POST&quot;, &quot;inputSchema&quot;: {&quot;type&quot;: &quot;object&quot;, &quot;required&quot;: [&quot;task&quot;, &quot;people&quot;, &quot;budget_limit&quot;], &quot;properties&quot;: {&quot;task&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;const&quot;: &quot;budget_check&quot;}, &quot;people&quot;: {&quot;type&quot;: &quot;integer&quot;, &quot;minimum&quot;: 1}, &quot;budget_limit&quot;: {&quot;type&quot;: &quot;number&quot;}, &quot;requester&quot;: {&quot;type&quot;: &quot;string&quot;}, &quot;request_id&quot;: {&quot;type&quot;: &quot;string&quot;}}}, &quot;outputSchema&quot;: {&quot;type&quot;: &quot;object&quot;, &quot;properties&quot;: {&quot;task_id&quot;: {&quot;type&quot;: &quot;string&quot;}, &quot;cost&quot;: {&quot;type&quot;: &quot;number&quot;}, &quot;within_budget&quot;: {&quot;type&quot;: &quot;boolean&quot;}, &quot;over_by&quot;: {&quot;type&quot;: &quot;number&quot;}, &quot;remaining&quot;: {&quot;type&quot;: &quot;number&quot;}, &quot;formula&quot;: {&quot;type&quot;: &quot;string&quot;}}}}], &quot;endpoints&quot;: {&quot;agentCard&quot;: &quot;/.well-known/agent.json&quot;, &quot;health&quot;: &quot;/health&quot;, &quot;tasks&quot;: &quot;/tasks&quot;, &quot;shutdown&quot;: &quot;/shutdown (demo-only, 用于优雅停止)&quot;}, &quot;runtime&quot;: {&quot;pid&quot;: 33588, &quot;started_at&quot;: &quot;2026-12-19T15:38:14.145+08:00&quot;}}</code></td></tr><tr><td>2026-12-19T15:38:14.803+08:00</td><td>Planner</td><td>28252</td><td>request</td><td>POST</td><td><code>{&quot;task&quot;: &quot;budget_check&quot;, &quot;people&quot;: 18, &quot;budget_limit&quot;: 1100.0, &quot;requester&quot;: &quot;PlannerAgent&quot;, &quot;request_id&quot;: &quot;req-1605ccaf&quot;}</code></td></tr><tr><td>2026-12-19T15:38:14.835+08:00</td><td>Analyst</td><td>33588</td><td>request</td><td>POST</td><td><code>{&quot;task&quot;: &quot;budget_check&quot;, &quot;people&quot;: 18, &quot;budget_limit&quot;: 1100.0, &quot;requester&quot;: &quot;PlannerAgent&quot;, &quot;request_id&quot;: &quot;req-1605ccaf&quot;}</code></td></tr><tr><td>2026-12-19T15:38:14.844+08:00</td><td>Analyst</td><td>33588</td><td>response</td><td>200</td><td><code>{&quot;task_id&quot;: &quot;task-b80e7e0d&quot;, &quot;task&quot;: &quot;budget_check&quot;, &quot;analyst&quot;: {&quot;name&quot;: &quot;AnalystAgent&quot;, &quot;pid&quot;: 33588}, &quot;people&quot;: 18, &quot;budget_limit&quot;: 1100.0, &quot;formula&quot;: &quot;800 + 20 × 人数&quot;, &quot;cost&quot;: 1160, &quot;within_budget&quot;: false, &quot;over_by&quot;: 60.0, &quot;remaining&quot;: -60.0, &quot;computed_at&quot;: &quot;2026-12-19T15:38:14.839+08:00&quot;}</code></td></tr><tr><td>2026-12-19T15:38:14.844+08:00</td><td>Planner</td><td>28252</td><td>response</td><td>200</td><td><code>{&quot;task_id&quot;: &quot;task-b80e7e0d&quot;, &quot;task&quot;: &quot;budget_check&quot;, &quot;analyst&quot;: {&quot;name&quot;: &quot;AnalystAgent&quot;, &quot;pid&quot;: 33588}, &quot;people&quot;: 18, &quot;budget_limit&quot;: 1100.0, &quot;formula&quot;: &quot;800 + 20 × 人数&quot;, &quot;cost&quot;: 1160, &quot;within_budget&quot;: false, &quot;over_by&quot;: 60.0, &quot;remaining&quot;: -60.0, &quot;computed_at&quot;: &quot;2026-12-19T15:38:14.839+08:00&quot;}</code></td></tr><tr><td>2026-12-19T15:38:14.882+08:00</td><td>Analyst</td><td>33588</td><td>request</td><td>GET</td><td><code>&quot;/shutdown&quot;</code></td></tr><tr><td>2026-12-19T15:38:14.889+08:00</td><td>Analyst</td><td>33588</td><td>response</td><td>200</td><td><code>{&quot;status&quot;: &quot;shutting_down&quot;, &quot;pid&quot;: 33588}</code></td></tr></table></div>
+<h2>真实控制台输出（evidence/console_output.txt）</h2>
+<div class="card"><pre>Q03 A2A-mini 演示 · 真实控制台输出
+[2026-12-19T15:38:14.145+08:00] [Analyst pid=33588] 独立进程已启动，监听 http://127.0.0.1:8302
+[2026-12-19T15:38:14.146+08:00] [Analyst pid=33588] Agent Card: /.well-known/agent.json | 任务接口: POST /tasks
+[2026-12-19T15:38:14.255+08:00] [Analyst pid=33588] access: &quot;GET /health HTTP/1.1&quot; 200 -
+[2026-12-19T15:38:14.738+08:00] [Planner pid=28252] 独立进程已启动，准备向 http://127.0.0.1:8302 交接任务
+[2026-12-19T15:38:14.742+08:00] [Planner pid=28252] -&gt; GET http://127.0.0.1:8302/.well-known/agent.json
+[2026-12-19T15:38:14.792+08:00] [Analyst pid=33588] access: &quot;GET /.well-known/agent.json HTTP/1.1&quot; 200 -
+[2026-12-19T15:38:14.799+08:00] [Planner pid=28252] &lt;- HTTP 200 {&quot;name&quot;: &quot;AnalystAgent&quot;, &quot;description&quot;: &quot;独立运行的预算核算 Agent，接收 Planner 通过 HTTP 交接的核算任务并返回成本与预算判断。&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;protocol&quot;: &quot;A2A-mini / A2A-inspired (simplified HTTP, NOT the official A2A SDK)&quot;, &quot;url&quot;: &quot;http://127.0.0.1:8302&quot;, &quot;capabil ...(完整响应见 logs/http_trace.jsonl)
+[2026-12-19T15:38:14.801+08:00] [Planner pid=28252] 发现 Agent=AnalystAgent protocol=A2A-mini / A2A-inspired (simplified HTTP, NOT the official A2A SDK) skills=[&#x27;budget_check&#x27;] analyst_pid=33588
+[2026-12-19T15:38:14.807+08:00] [Planner pid=28252] -&gt; POST http://127.0.0.1:8302/tasks body={&quot;task&quot;: &quot;budget_check&quot;, &quot;people&quot;: 18, &quot;budget_limit&quot;: 1100.0, &quot;requester&quot;: &quot;PlannerAgent&quot;, &quot;request_id&quot;: &quot;req-1605ccaf&quot;}
+[2026-12-19T15:38:14.839+08:00] [Analyst pid=33588] 任务 task-b80e7e0d 计算完成: 人数=18 成本=1160 预算=1100.0 超预算=True
+[2026-12-19T15:38:14.842+08:00] [Analyst pid=33588] access: &quot;POST /tasks HTTP/1.1&quot; 200 -
+[2026-12-19T15:38:14.849+08:00] [Planner pid=28252] &lt;- HTTP 200 {&quot;task_id&quot;: &quot;task-b80e7e0d&quot;, &quot;task&quot;: &quot;budget_check&quot;, &quot;analyst&quot;: {&quot;name&quot;: &quot;AnalystAgent&quot;, &quot;pid&quot;: 33588}, &quot;people&quot;: 18, &quot;budget_limit&quot;: 1100.0, &quot;formula&quot;: &quot;800 + 20 × 人数&quot;, &quot;cost&quot;: 1160, &quot;within_budget&quot;: false, &quot;over_by&quot;: 60.0, &quot;remaining&quot;: -6 ...(完整响应见 logs/http_trace.jsonl)
+[2026-12-19T15:38:14.851+08:00] [Planner pid=28252] 收到 Analyst(pid=33588) 结果，task_id=task-b80e7e0d
+[2026-12-19T15:38:14.854+08:00] [Planner pid=28252] 【结论：不可执行 / 超支】18 人活动成本 1160 元，超出 1100 元预算上限 60 元。建议三选一：① 人数控制在 15 人以内（成本 1100 元）；② 预算上调至 1160 元；③ 压缩固定成本或人均成本后重新核算。
+【结论：不可执行 / 超支】18 人活动成本 1160 元，超出 1100 元预算上限 60 元。建议三选一：① 人数控制在 15 人以内（成本 1100 元）；② 预算上调至 1160 元；③ 压缩固定成本或人均成本后重新核算。
+[2026-12-19T15:38:14.886+08:00] [Analyst pid=33588] access: &quot;GET /shutdown HTTP/1.1&quot; 200 -
+[2026-12-19T15:38:14.892+08:00] [Analyst pid=33588] 收到 /shutdown，准备关闭
+[2026-12-19T15:38:15.085+08:00] [Analyst pid=33588] 服务关闭
+</pre></div>
+<h2>复跑演示</h2>
+<div class="card"><pre>cd a2a_demo
+python start_demo.py
+# 或分别启动两个进程：
+python analyst_service.py --port 8302
+python planner_agent.py --analyst-url http://127.0.0.1:8302 --people 18 --budget-limit 1100</pre></div>
+<p class="kv">演示证据：evidence/demo_terminal.png（真实终端输出截图）；结果文件：demo_result.json</p>
+</div></body></html>
